@@ -11,6 +11,7 @@ const Icons = {
   Training: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/><path d="M10 13h4"/><path d="M12 11v4"/></svg>,
   Prediksi: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v6"/><path d="M7.5 8c-2.5 0-4.5 2-4.5 4.5v6c0 1.5 1.5 2.5 3 2.5h1c1 0 2-1 2-2v-7c0-1-1-2-1.5-4z"/><path d="M16.5 8c2.5 0 4.5 2 4.5 4.5v6c0 1.5-1.5 2.5-3 2.5h-1c-1 0-2-1-2-2v-7c0-1 1-2 1.5-4z"/></svg>,
   Hasil: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z"/><path d="M10 13h4"/><path d="M12 11v4"/></svg>,
+  Perhitungan: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 2h7"/><path d="M10 2v10.5l-5 8c-.4.7.1 1.5.9 1.5h12.2c.8 0 1.3-.8.9-1.5l-5-8V2"/><path d="M6 14h12"/></svg>,
   Laporan: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 14h4"/><path d="M12 12v4"/></svg>,
   Pengguna: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/><path d="M12 13v4"/><path d="M10 15h4"/></svg>,
   LogOut: ({className="w-5 h-5"}) => <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
@@ -48,7 +49,6 @@ export default function App() {
   const [history, setHistory] = useState(['dashboard']); 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
-  // Modals state
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [appMessage, setAppMessage] = useState(null); 
   
@@ -63,14 +63,15 @@ export default function App() {
   });
 
   const defaultFormData = { umur: 'Balita', jk: 'Laki-laki', gejala: 'Batuk, Pilek', lingkungan: 'Lembab', rokok: 'Ya', gizi: 'Kurang' };
-  const [formData, setFormData] = useState(defaultFormData);
-  const [predictionResult, setPredictionResult] = useState(null);
-  const [calcDetails, setCalcDetails] = useState(null);
+  
+  // Mengubah struktur menjadi List untuk mendukung multi-prediksi
+  const [formDataList, setFormDataList] = useState([{ id: Date.now(), ...defaultFormData }]);
+  const [predictionResult, setPredictionResult] = useState([]);
+  const [calcDetails, setCalcDetails] = useState([]);
 
   const sendDataToSheets = (actionName, payloadData) => {
     if (!APPS_SCRIPT_URL) return;
     
-    // Normalisasi struktur agar Google Sheets selalu menerima nama kolom yang sama
     const safePayloadData = {
       action: actionName,
       sheetName: payloadData.sheetName,
@@ -96,7 +97,7 @@ export default function App() {
     
     fetch(APPS_SCRIPT_URL, { method: 'POST', body: payload })
     .then(res => res.json())
-    .then(res => showToast(`Data berhasil di-sinkronisasi!`))
+    .then(res => console.log(`Data berhasil di-sinkronisasi!`))
     .catch(e => console.warn(`[Gagal] Sinkronisasi ${actionName}:`, e));
   };
 
@@ -164,11 +165,13 @@ export default function App() {
     if (isEdit) {
       setPatientData(prev => prev.map(p => p.id === data.id ? data : p));
       sendDataToSheets('editPatient', data);
+      showToast("Data Pasien berhasil diubah!");
     } else {
       const newPatient = { ...data, id: generateNewId(patientData) };
       setPatientData(prev => [...prev, newPatient]);
       setDashboardStats(prev => ({ ...prev, pasien: prev.pasien + 1 }));
       sendDataToSheets('savePatient', newPatient);
+      showToast("Data Pasien berhasil ditambahkan!");
     }
   };
   const handleDeletePatient = (id) => {
@@ -182,11 +185,13 @@ export default function App() {
     if (isEdit) {
       setTrainingData(prev => prev.map(t => t.id === data.id ? data : t));
       sendDataToSheets('editTraining', data);
+      showToast("Data Training berhasil diubah!");
     } else {
       const newTrain = { ...data, id: generateNewId(trainingData) };
       setTrainingData(prev => [...prev, newTrain]);
       setDashboardStats(prev => ({ ...prev, training: prev.training + 1 }));
       sendDataToSheets('saveTraining', newTrain);
+      showToast("Data Training berhasil ditambahkan!");
     }
   };
   const handleDeleteTraining = (id) => {
@@ -200,10 +205,12 @@ export default function App() {
     if (isEdit) {
       setUserData(prev => prev.map(u => u.id === data.id ? data : u));
       sendDataToSheets('editUser', data);
+      showToast("Data Pengguna berhasil diubah!");
     } else {
       const newUser = { ...data, id: generateNewId(userData) };
       setUserData(prev => [...prev, newUser]);
       sendDataToSheets('saveUser', newUser);
+      showToast("Data Pengguna berhasil ditambahkan!");
     }
   };
   const handleDeleteUser = (id) => {
@@ -212,6 +219,7 @@ export default function App() {
     sendDataToSheets('deleteData', { sheetName: 'DataPengguna', id: id });
   };
 
+  // MULTI PREDICTION LOGIC
   const calculateNaiveBayes = () => {
     const totalData = trainingData.length;
     if (totalData === 0) return showToast("Gagal: Dataset training kosong!");
@@ -230,47 +238,71 @@ export default function App() {
 
     const uniq = { umur: 3, jk: 2, gejala: 7, lingkungan: 3, rokok: 2, gizi: 3 };
     
-    const calcLikelihood = (tc, tcnt) => (
-      getCondProb('umur', formData.umur, tc, tcnt, uniq.umur) *
-      getCondProb('jk', formData.jk, tc, tcnt, uniq.jk) *
-      getCondProb('gejala', formData.gejala, tc, tcnt, uniq.gejala) *
-      getCondProb('lingkungan', formData.lingkungan, tc, tcnt, uniq.lingkungan) *
-      getCondProb('rokok', formData.rokok, tc, tcnt, uniq.rokok) *
-      getCondProb('gizi', formData.gizi, tc, tcnt, uniq.gizi)
-    );
+    let resultsList = [];
+    let detailsList = [];
+    let newHistories = [];
+    let statsUpdate = { Tinggi: 0, Sedang: 0, Rendah: 0 };
+    let baseHistoryId = generateNewId(historyData);
 
-    const likelihood = { Tinggi: calcLikelihood('Tinggi', countTinggi), Sedang: calcLikelihood('Sedang', countSedang), Rendah: calcLikelihood('Rendah', countRendah) };
-    const posteriorRaw = { Tinggi: prior.Tinggi * likelihood.Tinggi, Sedang: prior.Sedang * likelihood.Sedang, Rendah: prior.Rendah * likelihood.Rendah };
-    const totalPosterior = posteriorRaw.Tinggi + posteriorRaw.Sedang + posteriorRaw.Rendah;
-    const posterior = { 
-      Tinggi: totalPosterior > 0 ? (posteriorRaw.Tinggi / totalPosterior).toFixed(4) : "0.0000", 
-      Sedang: totalPosterior > 0 ? (posteriorRaw.Sedang / totalPosterior).toFixed(4) : "0.0000", 
-      Rendah: totalPosterior > 0 ? (posteriorRaw.Rendah / totalPosterior).toFixed(4) : "0.0000" 
-    };
+    formDataList.forEach((form, index) => {
+      const calcLikelihood = (tc, tcnt) => (
+        getCondProb('umur', form.umur, tc, tcnt, uniq.umur) *
+        getCondProb('jk', form.jk, tc, tcnt, uniq.jk) *
+        getCondProb('gejala', form.gejala, tc, tcnt, uniq.gejala) *
+        getCondProb('lingkungan', form.lingkungan, tc, tcnt, uniq.lingkungan) *
+        getCondProb('rokok', form.rokok, tc, tcnt, uniq.rokok) *
+        getCondProb('gizi', form.gizi, tc, tcnt, uniq.gizi)
+      );
 
-    let final = 'Rendah';
-    if (parseFloat(posterior.Tinggi) >= parseFloat(posterior.Sedang) && parseFloat(posterior.Tinggi) >= parseFloat(posterior.Rendah)) final = 'Tinggi';
-    else if (parseFloat(posterior.Sedang) >= parseFloat(posterior.Tinggi) && parseFloat(posterior.Sedang) >= parseFloat(posterior.Rendah)) final = 'Sedang';
+      const likelihood = { Tinggi: calcLikelihood('Tinggi', countTinggi), Sedang: calcLikelihood('Sedang', countSedang), Rendah: calcLikelihood('Rendah', countRendah) };
+      const posteriorRaw = { Tinggi: prior.Tinggi * likelihood.Tinggi, Sedang: prior.Sedang * likelihood.Sedang, Rendah: prior.Rendah * likelihood.Rendah };
+      const totalPosterior = posteriorRaw.Tinggi + posteriorRaw.Sedang + posteriorRaw.Rendah;
+      const posterior = { 
+        Tinggi: totalPosterior > 0 ? (posteriorRaw.Tinggi / totalPosterior).toFixed(4) : "0.0000", 
+        Sedang: totalPosterior > 0 ? (posteriorRaw.Sedang / totalPosterior).toFixed(4) : "0.0000", 
+        Rendah: totalPosterior > 0 ? (posteriorRaw.Rendah / totalPosterior).toFixed(4) : "0.0000" 
+      };
 
-    setPredictionResult(final);
-    setCalcDetails({ prior, counts: {Tinggi: countTinggi, Sedang: countSedang, Rendah: countRendah}, likelihood, posterior, totalData: tData, posteriorRaw });
+      let final = 'Rendah';
+      if (parseFloat(posterior.Tinggi) >= parseFloat(posterior.Sedang) && parseFloat(posterior.Tinggi) >= parseFloat(posterior.Rendah)) final = 'Tinggi';
+      else if (parseFloat(posterior.Sedang) >= parseFloat(posterior.Tinggi) && parseFloat(posterior.Sedang) >= parseFloat(posterior.Rendah)) final = 'Sedang';
 
-    const newHistoryEntry = {
-      id: generateNewId(historyData), tanggal: new Date().toLocaleDateString('id-ID'),
-      umur: formData.umur, jk: formData.jk, gejala: formData.gejala, lingkungan: formData.lingkungan,
-      rokok: formData.rokok, gizi: formData.gizi, hasil: final, username: currentUser ? currentUser.username : 'tamu'
-    };
-    
-    setHistoryData(prev => [newHistoryEntry, ...prev]);
+      resultsList.push(final);
+      detailsList.push({ prior, counts: {Tinggi: countTinggi, Sedang: countSedang, Rendah: countRendah}, likelihood, posterior, totalData: tData, posteriorRaw });
+
+      const newHistoryEntry = {
+        id: baseHistoryId + index, 
+        tanggal: new Date().toLocaleDateString('id-ID'),
+        umur: form.umur, jk: form.jk, gejala: form.gejala, lingkungan: form.lingkungan,
+        rokok: form.rokok, gizi: form.gizi, hasil: final, username: currentUser ? currentUser.username : 'tamu'
+      };
+      
+      newHistories.push(newHistoryEntry);
+      statsUpdate[final]++;
+    });
+
+    setPredictionResult(resultsList);
+    setCalcDetails(detailsList);
+
+    setHistoryData(prev => [...newHistories.reverse(), ...prev]);
     setDashboardStats(prev => ({
-      ...prev, totalPrediksi: prev.totalPrediksi + 1,
-      kasusTinggi: final === 'Tinggi' ? prev.kasusTinggi + 1 : prev.kasusTinggi,
-      kasusSedang: final === 'Sedang' ? prev.kasusSedang + 1 : prev.kasusSedang,
-      kasusRendah: final === 'Rendah' ? prev.kasusRendah + 1 : prev.kasusRendah
+      ...prev, totalPrediksi: prev.totalPrediksi + formDataList.length,
+      kasusTinggi: prev.kasusTinggi + statsUpdate.Tinggi,
+      kasusSedang: prev.kasusSedang + statsUpdate.Sedang,
+      kasusRendah: prev.kasusRendah + statsUpdate.Rendah
     }));
 
-    sendDataToSheets('savePrediction', newHistoryEntry);
+    newHistories.forEach(entry => sendDataToSheets('savePrediction', entry));
+    
+    showToast(`Berhasil memproses ${formDataList.length} data prediksi.`);
     navigateTo('hasil');
+  };
+
+  const handlePredictNew = () => {
+    setFormDataList([{ id: Date.now(), ...defaultFormData }]);
+    setPredictionResult([]);
+    setCalcDetails([]);
+    navigateTo('prediksi');
   };
 
   if (!isLoggedIn) return <LoginView onLoginSuccess={(u) => {setCurrentUser(u); setIsLoggedIn(true);}} fallbackUsers={fallbackUserData} />;
@@ -302,6 +334,7 @@ export default function App() {
           
           <div className="h-px bg-white/5 my-2 mx-3"></div>
           <MenuBtn icon={Icons.Prediksi} label="Mulai Prediksi" id="prediksi" curr={currentView} onClick={() => navigateTo('prediksi')} />
+          <MenuBtn icon={Icons.Perhitungan} label="Perhitungan" id="perhitungan" curr={currentView} onClick={() => navigateTo('perhitungan')} />
           <MenuBtn icon={Icons.Hasil} label="Hasil Analisis" id="hasil" curr={currentView} onClick={() => navigateTo('hasil')} />
           <div className="h-px bg-white/5 my-2 mx-3"></div>
           <MenuBtn icon={Icons.Laporan} label="Laporan Hasil" id="laporan" curr={currentView} onClick={() => navigateTo('laporan')} />
@@ -337,8 +370,9 @@ export default function App() {
           {currentView === 'dashboard' && <DashboardView navigateTo={navigateTo} stats={dashboardStats} />}
           {currentView === 'pasien' && <DataPasienView onBack={goBack} data={patientData} onSave={handleSavePatient} onDelete={handleDeletePatient} role={currentUser?.peran} />}
           {currentView === 'training' && <DataTrainingView onBack={goBack} data={trainingData} isLoading={isLoading} onSave={handleSaveTraining} onDelete={handleDeleteTraining} role={currentUser?.peran} />}
-          {currentView === 'prediksi' && <InputPrediksiView formData={formData} setFormData={setFormData} defaultFormData={defaultFormData} onPredict={calculateNaiveBayes} onBack={goBack} />}
-          {currentView === 'hasil' && <HasilPrediksiView predictionResult={predictionResult} calcDetails={calcDetails} formData={formData} onBack={goBack} />}
+          {currentView === 'prediksi' && <InputPrediksiView formDataList={formDataList} setFormDataList={setFormDataList} defaultFormData={defaultFormData} onPredict={calculateNaiveBayes} onBack={goBack} />}
+          {currentView === 'hasil' && <HasilPrediksiView predictionResult={predictionResult} calcDetails={calcDetails} formDataList={formDataList} onBack={goBack} onPerhitungan={() => navigateTo('perhitungan')} onPredictNew={handlePredictNew} />}
+          {currentView === 'perhitungan' && <PerhitunganView calcDetails={calcDetails} predictionResult={predictionResult} onBack={goBack} />}
           {currentView === 'laporan' && <LaporanView onBack={goBack} historyData={historyData} />}
           {currentView === 'pengguna' && <PenggunaView onBack={goBack} data={userData} onSave={handleSaveUser} onDelete={handleDeleteUser} />}
         </main>
@@ -628,7 +662,10 @@ function DashboardView({ navigateTo, stats }) {
     <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300 text-left">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
         <h2 className="text-base sm:text-lg font-bold text-slate-800">Ringkasan Statistik</h2>
-        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 bg-white border border-slate-100 px-2.5 py-1 rounded-lg shadow-sm self-start sm:self-auto"><div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>Data Terkini</div>
+        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 bg-white border border-slate-100 px-2.5 py-1 rounded-lg shadow-sm self-start sm:self-auto">
+           <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
+           Data Terkini
+        </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-left">
         <StatCard label="Data Pasien" value={stats.pasien.toString()} sub="Pasien Terdaftar" color="blue" icon={Icons.Pasien} onClick={() => navigateTo('pasien')} />
@@ -638,8 +675,13 @@ function DashboardView({ navigateTo, stats }) {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 pt-1">
         <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2 overflow-hidden">
-          <h4 className="font-bold text-slate-700 mb-4 flex items-center justify-between text-sm">Tren Kasus ISPA<Icons.Activity className="text-blue-500 w-4 h-4" /></h4>
-          <div className="h-48 w-full relative pt-2 flex items-center justify-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50"><span className="text-slate-400 font-bold text-[10px] uppercase tracking-wider">Belum Cukup Data Grafik</span></div>
+          <h4 className="font-bold text-slate-700 mb-4 flex items-center justify-between text-sm">
+            Tren Kasus ISPA
+            <Icons.Activity className="text-blue-500 w-4 h-4" />
+          </h4>
+          <div className="h-48 w-full relative pt-2 flex items-center justify-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+            <span className="text-slate-400 font-bold text-[10px] uppercase tracking-wider">Belum Cukup Data Grafik</span>
+          </div>
         </div>
         <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
           <h4 className="font-bold text-slate-700 mb-6 text-center uppercase text-[10px] tracking-wider">Peta Distribusi</h4>
@@ -655,7 +697,10 @@ function DashboardView({ navigateTo, stats }) {
                   </React.Fragment>
                 )}
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-xl sm:text-2xl font-black text-slate-800 leading-none">{stats.totalPrediksi}</span><span className="text-[8px] text-slate-400 font-bold uppercase mt-0.5">Selesai</span></div>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl sm:text-2xl font-black text-slate-800 leading-none">{stats.totalPrediksi}</span>
+                <span className="text-[8px] text-slate-400 font-bold uppercase mt-0.5">Selesai</span>
+              </div>
             </div>
             <div className="mt-6 w-full space-y-2.5 px-1">
               <LegendItem color="bg-red-500" label="Tinggi" val={stats.kasusTinggi.toString()} />
@@ -669,59 +714,213 @@ function DashboardView({ navigateTo, stats }) {
   );
 }
 
-function InputPrediksiView({ formData, setFormData, defaultFormData, onPredict, onBack }) {
+// MENDUKUNG MULTI PREDIKSI
+function InputPrediksiView({ formDataList, setFormDataList, defaultFormData, onPredict, onBack }) {
+  const handleAddForm = () => {
+    setFormDataList([...formDataList, { id: Date.now(), ...defaultFormData }]);
+  };
+
+  const handleRemoveForm = (idToRemove) => {
+    setFormDataList(formDataList.filter(f => f.id !== idToRemove));
+  };
+
+  const handleUpdateForm = (id, field, value) => {
+    setFormDataList(formDataList.map(f => f.id === id ? { ...f, [field]: value } : f));
+  };
+
   return (
     <div className="animate-in slide-in-from-right-8 duration-300">
       <SmoothBackButton onClick={onBack} label="Kembali" />
-      <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-100 max-w-4xl">
-        <h2 className="text-base sm:text-lg font-bold text-slate-800 mb-5 border-b border-slate-100 pb-3 flex items-center gap-2.5"><Icons.Prediksi className="text-blue-600 w-5 h-5 flex-shrink-0" />Form Prediksi Pasien</h2>
-        <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
-          <div className="flex-1 space-y-4 text-left">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InputField label="Umur" value={formData.umur} onChange={e => setFormData({...formData, umur: e.target.value})} options={['Balita','Anak-anak','Dewasa']} />
-              <InputField label="Jenis Kelamin" value={formData.jk} onChange={e => setFormData({...formData, jk: e.target.value})} options={['Laki-laki','Perempuan']} />
-              <InputField label="Gejala" value={formData.gejala} onChange={e => setFormData({...formData, gejala: e.target.value})} options={['Batuk','Pilek','Demam','Batuk, Pilek','Batuk, Demam','Pilek, Demam','Batuk, Pilek, Demam']} />
-              <InputField label="Lingkungan" value={formData.lingkungan} onChange={e => setFormData({...formData, lingkungan: e.target.value})} options={['Bersih','Berpolusi','Lembab']} />
-              <InputField label="Paparan Rokok" value={formData.rokok} onChange={e => setFormData({...formData, rokok: e.target.value})} options={['Ya','Tidak']} />
-              <InputField label="Status Gizi" value={formData.gizi} onChange={e => setFormData({...formData, gizi: e.target.value})} options={['Baik','Kurang','Buruk']} />
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-4">
-              <button onClick={() => setFormData({...defaultFormData})} className="order-2 sm:order-1 flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2.5 rounded-xl transition active:scale-95 text-xs">Reset</button>
-              <button onClick={onPredict} className="order-1 sm:order-2 flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-wider">Proses Prediksi</button>
+      <div className="space-y-6">
+        {formDataList.map((formData, index) => (
+          <div key={formData.id} className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-100 max-w-4xl relative animate-in fade-in zoom-in-95 duration-200">
+            {formDataList.length > 1 && (
+              <button onClick={() => handleRemoveForm(formData.id)} className="absolute top-5 right-5 p-2 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors">
+                <Icons.Trash className="w-4 h-4" />
+              </button>
+            )}
+            <h2 className="text-base sm:text-lg font-bold text-slate-800 mb-5 border-b border-slate-100 pb-3 flex items-center gap-2.5">
+              <Icons.Prediksi className="text-blue-600 w-5 h-5 flex-shrink-0" />
+              Form Prediksi Pasien {index + 1}
+            </h2>
+            <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
+              <div className="flex-1 space-y-4 text-left">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InputField label="Umur" value={formData.umur} onChange={e => handleUpdateForm(formData.id, 'umur', e.target.value)} options={['Balita','Anak-anak','Dewasa']} />
+                  <InputField label="Jenis Kelamin" value={formData.jk} onChange={e => handleUpdateForm(formData.id, 'jk', e.target.value)} options={['Laki-laki','Perempuan']} />
+                  <InputField label="Gejala" value={formData.gejala} onChange={e => handleUpdateForm(formData.id, 'gejala', e.target.value)} options={['Batuk','Pilek','Demam','Batuk, Pilek','Batuk, Demam','Pilek, Demam','Batuk, Pilek, Demam']} />
+                  <InputField label="Lingkungan" value={formData.lingkungan} onChange={e => handleUpdateForm(formData.id, 'lingkungan', e.target.value)} options={['Bersih','Berpolusi','Lembab']} />
+                  <InputField label="Paparan Rokok" value={formData.rokok} onChange={e => handleUpdateForm(formData.id, 'rokok', e.target.value)} options={['Ya','Tidak']} />
+                  <InputField label="Status Gizi" value={formData.gizi} onChange={e => handleUpdateForm(formData.id, 'gizi', e.target.value)} options={['Baik','Kurang','Buruk']} />
+                </div>
+              </div>
+              <div className="hidden md:flex items-center justify-center w-48 bg-blue-50/50 rounded-2xl border border-blue-100/50 border-dashed">
+                <Icons.LungsBig className="w-20 h-20 text-blue-400 opacity-60" />
+              </div>
             </div>
           </div>
-          <div className="hidden md:flex items-center justify-center w-48 bg-blue-50/50 rounded-2xl border border-blue-100/50 border-dashed"><Icons.LungsBig className="w-20 h-20 text-blue-400 opacity-60" /></div>
+        ))}
+
+        <div className="max-w-4xl flex flex-col sm:flex-row gap-3 pt-2">
+          <button onClick={handleAddForm} className="order-2 sm:order-1 flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl transition active:scale-95 text-xs flex items-center justify-center gap-2">
+            <Icons.Plus className="w-4 h-4" /> Tambah Data Prediksi
+          </button>
+          <button onClick={onPredict} className="order-1 sm:order-2 flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
+            Proses {formDataList.length > 1 ? `Semua (${formDataList.length}) Prediksi` : 'Prediksi'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-function HasilPrediksiView({ predictionResult, calcDetails, formData, onBack }) {
+function HasilPrediksiView({ predictionResult, calcDetails, formDataList, onBack, onPerhitungan, onPredictNew }) {
+  if (!predictionResult || predictionResult.length === 0) return (
+    <div className="animate-in slide-in-from-right-8 duration-300">
+      <SmoothBackButton onClick={onBack} label="Kembali" />
+      <div className="bg-white p-8 rounded-2xl text-center border border-slate-100 flex flex-col items-center">
+        <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mb-4 text-slate-300"><Icons.Hasil className="w-6 h-6" /></div>
+        <h3 className="text-slate-800 font-bold text-base mb-1">Belum Ada Data</h3><p className="text-slate-500 text-xs">Lakukan penginputan data di menu Prediksi.</p>
+      </div>
+    </div>
+  );
+
   return (
     <div className="animate-in slide-in-from-right-8 duration-300">
       <SmoothBackButton onClick={onBack} label="Kembali" />
-      {!predictionResult ? (
-        <div className="bg-white p-8 rounded-2xl text-center border border-slate-100 flex flex-col items-center">
-          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mb-4 text-slate-300"><Icons.Hasil className="w-6 h-6" /></div>
-          <h3 className="text-slate-800 font-bold text-base mb-1">Belum Ada Data</h3><p className="text-slate-500 text-xs">Lakukan penginputan data di menu Prediksi.</p>
+      <div className="space-y-6">
+        {predictionResult.map((res, idx) => {
+          const formData = formDataList[idx] || {};
+          const calc = calcDetails[idx] || {};
+          return (
+            <div key={idx} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-700">Hasil Analisis Naive Bayes {predictionResult.length > 1 ? `- Pasien ${idx + 1}` : ''}</h2>
+                <Icons.Hasil className="text-slate-400 w-4 h-4" />
+              </div>
+              <div className="p-6 flex flex-col md:flex-row gap-8">
+                <div className="flex-1 bg-slate-50 p-5 rounded-xl border border-slate-100 space-y-4 order-2 md:order-1 text-left">
+                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200 pb-2">Data Pasien</h4>
+                  <div className="grid grid-cols-2 gap-y-2.5 text-xs font-medium">
+                    <span className="text-slate-500">Umur</span><span className="text-slate-800 text-right">{formData.umur}</span>
+                    <span className="text-slate-500">JK</span><span className="text-slate-800 text-right">{formData.jk}</span>
+                    <span className="text-slate-500">Gejala</span><span className="text-slate-800 text-right truncate">{formData.gejala}</span>
+                    <span className="text-slate-500">Lingkungan</span><span className="text-slate-800 text-right">{formData.lingkungan}</span>
+                    <span className="text-slate-500">Rokok</span><span className="text-slate-800 text-right">{formData.rokok}</span>
+                    <span className="text-slate-500">Gizi</span><span className="text-slate-800 text-right">{formData.gizi}</span>
+                  </div>
+                </div>
+                <div className="flex-1 flex flex-col justify-center text-center md:text-left order-1 md:order-2">
+                  <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1 block">Probabilitas Terbesar</span>
+                  <h1 className={`text-3xl sm:text-4xl font-black mb-5 leading-none ${res === 'Tinggi' ? 'text-red-600' : res === 'Sedang' ? 'text-yellow-500' : 'text-green-600'}`}>{res}</h1>
+                  <div className="bg-slate-50 p-4 rounded-xl space-y-3 border border-slate-100">
+                    <ProbBar label="Tinggi" val={calc.posterior?.Tinggi || 0} color="bg-red-500" />
+                    <ProbBar label="Sedang" val={calc.posterior?.Sedang || 0} color="bg-yellow-500" />
+                    <ProbBar label="Rendah" val={calc.posterior?.Rendah || 0} color="bg-green-500" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <button onClick={onPerhitungan} className="flex-1 bg-[#0f172a] hover:bg-slate-900 text-white font-bold py-3 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs shadow-md">
+            <Icons.Perhitungan className="w-4 h-4" /> Rumus Perhitungan
+          </button>
+          <button onClick={onPredictNew} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs shadow-md">
+            <Icons.Plus className="w-4 h-4" /> Prediksi Baru
+          </button>
         </div>
-      ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div className="bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h2 className="text-sm font-bold text-slate-700">Hasil Analisis Naive Bayes</h2><Icons.Hasil className="text-slate-400 w-4 h-4" /></div>
-          <div className="p-6 flex flex-col md:flex-row gap-8">
-            <div className="flex-1 bg-slate-50 p-5 rounded-xl border border-slate-100 space-y-4 order-2 md:order-1 text-left">
-              <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200 pb-2">Data Pasien</h4>
-              <div className="grid grid-cols-2 gap-y-2.5 text-xs font-medium"><span className="text-slate-500">Umur</span><span className="text-slate-800 text-right">{formData.umur}</span><span className="text-slate-500">JK</span><span className="text-slate-800 text-right">{formData.jk}</span><span className="text-slate-500">Gejala</span><span className="text-slate-800 text-right truncate">{formData.gejala}</span><span className="text-slate-500">Lingkungan</span><span className="text-slate-800 text-right">{formData.lingkungan}</span><span className="text-slate-500">Rokok</span><span className="text-slate-800 text-right">{formData.rokok}</span><span className="text-slate-500">Gizi</span><span className="text-slate-800 text-right">{formData.gizi}</span></div>
-            </div>
-            <div className="flex-1 flex flex-col justify-center text-center md:text-left order-1 md:order-2">
-              <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1 block">Probabilitas Terbesar</span>
-              <h1 className={`text-3xl sm:text-4xl font-black mb-5 leading-none ${predictionResult === 'Tinggi' ? 'text-red-600' : predictionResult === 'Sedang' ? 'text-yellow-500' : 'text-green-600'}`}>{predictionResult}</h1>
-              <div className="bg-slate-50 p-4 rounded-xl space-y-3 mb-6 border border-slate-100"><ProbBar label="Tinggi" val={calcDetails.posterior.Tinggi} color="bg-red-500" /><ProbBar label="Sedang" val={calcDetails.posterior.Sedang} color="bg-yellow-500" /><ProbBar label="Rendah" val={calcDetails.posterior.Rendah} color="bg-green-500" /></div>
-            </div>
-          </div>
+      </div>
+    </div>
+  );
+}
+
+function PerhitunganView({ calcDetails, predictionResult, onBack }) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+
+  if (!calcDetails || calcDetails.length === 0) return (
+    <div className="animate-in slide-in-from-right-8 duration-300">
+      <SmoothBackButton onClick={onBack} label="Kembali" />
+      <div className="bg-white p-8 rounded-2xl text-center border border-slate-100 flex flex-col items-center">
+        <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mb-4 text-slate-300"><Icons.Perhitungan className="w-6 h-6" /></div>
+        <h3 className="text-slate-800 font-bold text-base mb-1">Belum Ada Data</h3>
+        <p className="text-slate-500 text-xs">Lakukan prediksi terlebih dahulu.</p>
+      </div>
+    </div>
+  );
+
+  const currentCalc = calcDetails[selectedIdx] || {};
+  const currentRes = predictionResult[selectedIdx] || '';
+
+  return (
+    <div className="animate-in slide-in-from-right-8 duration-300">
+      <SmoothBackButton onClick={onBack} label="Kembali" />
+      
+      {calcDetails.length > 1 && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          {calcDetails.map((_, idx) => (
+            <button 
+              key={idx} 
+              onClick={() => setSelectedIdx(idx)}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${selectedIdx === idx ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-slate-500 hover:bg-slate-50 border border-slate-200'}`}
+            >
+              Pasien {idx + 1}
+            </button>
+          ))}
         </div>
       )}
+
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+        <div className="text-left">
+          <h4 className="font-bold text-blue-600 text-[10px] uppercase tracking-wider mb-4 flex items-center gap-1.5">
+            <div className="w-5 h-5 rounded-md bg-blue-100 flex items-center justify-center text-[9px] text-blue-600">1</div>
+            Prior Probability - P(Ci)
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <CalcCard label="P(Tinggi)" formula={`${currentCalc.counts?.Tinggi}/${currentCalc.totalData}`} val={currentCalc.prior?.Tinggi.toFixed(4)} />
+            <CalcCard label="P(Sedang)" formula={`${currentCalc.counts?.Sedang}/${currentCalc.totalData}`} val={currentCalc.prior?.Sedang.toFixed(4)} />
+            <CalcCard label="P(Rendah)" formula={`${currentCalc.counts?.Rendah}/${currentCalc.totalData}`} val={currentCalc.prior?.Rendah.toFixed(4)} />
+          </div>
+        </div>
+        <div className="text-left">
+          <h4 className="font-bold text-blue-600 text-[10px] uppercase tracking-wider mb-4 flex items-center gap-1.5">
+            <div className="w-5 h-5 rounded-md bg-blue-100 flex items-center justify-center text-[9px] text-blue-600">2</div>
+            Perhitungan Rinci Algoritma
+          </h4>
+          <div className="bg-[#0f172a] p-5 rounded-xl font-mono text-[10px] sm:text-xs leading-relaxed text-slate-300 shadow-md overflow-x-auto">
+             <div className="space-y-2.5 min-w-[250px]">
+               <p className="text-blue-400 font-bold mb-1.5">// 1: Likelihood -{'>'} P(X|Ci)</p>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-red-400">Likelihood Tinggi</span><span className="font-semibold text-white">{currentCalc.likelihood?.Tinggi.toExponential(4)}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-yellow-400">Likelihood Sedang</span><span className="font-semibold text-white">{currentCalc.likelihood?.Sedang.toExponential(4)}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-green-400">Likelihood Rendah</span><span className="font-semibold text-white">{currentCalc.likelihood?.Rendah.toExponential(4)}</span></div>
+               <p className="text-blue-400 font-bold mt-4 mb-1.5">// 2: Posterior -{'>'} Prior * Likelihood</p>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-red-400">Post. Tinggi</span><span className="font-semibold text-white">{currentCalc.posteriorRaw?.Tinggi.toExponential(4)}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-yellow-400">Post. Sedang</span><span className="font-semibold text-white">{currentCalc.posteriorRaw?.Sedang.toExponential(4)}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-green-400">Post. Rendah</span><span className="font-semibold text-white">{currentCalc.posteriorRaw?.Rendah.toExponential(4)}</span></div>
+               <p className="text-blue-400 font-bold mt-4 mb-1.5">// 3: Normalisasi P(Ci|X)</p>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-red-400">P(Tinggi|X)</span><span className="font-semibold text-white">{currentCalc.posterior?.Tinggi}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-yellow-400">P(Sedang|X)</span><span className="font-semibold text-white">{currentCalc.posterior?.Sedang}</span></div>
+               <div className="flex justify-between border-b border-white/5 pb-1.5"><span className="text-green-400">P(Rendah|X)</span><span className="font-semibold text-white">{currentCalc.posterior?.Rendah}</span></div>
+             </div>
+             <div className="mt-6 bg-blue-500/10 border border-blue-500/20 p-3 rounded-lg text-left">
+               <p className="text-blue-400 font-bold tracking-wider text-[9px] uppercase mb-0.5">Kesimpulan Akhir:</p>
+               <p className="text-lg font-black text-white uppercase">{currentRes}</p>
+             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CalcCard({ label, formula, val }) {
+  return (
+    <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-100 shadow-sm transition-transform hover:scale-[1.02] overflow-hidden text-left">
+      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-200 pb-1.5 truncate">{label}</p>
+      <p className="text-[10px] sm:text-xs font-mono mb-1.5 text-slate-500 font-medium truncate">{formula}</p>
+      <p className="text-base sm:text-lg font-black text-blue-600 leading-none">{val}</p>
     </div>
   );
 }
